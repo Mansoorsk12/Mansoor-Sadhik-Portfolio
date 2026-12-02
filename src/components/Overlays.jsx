@@ -56,34 +56,33 @@ export function CommandPalette({ onClose }) {
     searchRef.current?.focus();
   }, []);
   const commands = [
-    ...["Projects", "About", "Skills", "Achievements", "Contact", "Resume"].map(
-      (x) => ({
-        name:
-          x === "Resume"
-            ? profile.resume
-              ? "Download Resume"
-              : "View resume options"
-            : "Go to " + x,
-        url:
-          x === "Resume" && profile.resume
-            ? profile.resume
-            : "#" + x.toLowerCase(),
-      }),
-    ),
+    ...[
+      "Home",
+      "About",
+      "Skills",
+      "Projects",
+      "Experience",
+      "Achievements",
+      "Contact",
+      "Resume",
+    ].map((x) => ({
+      name:
+        x === "Resume"
+          ? profile.resume
+            ? "Open Resume"
+            : "View resume options"
+          : "Go to " + x,
+      url:
+        x === "Resume" && profile.resume
+          ? profile.resume
+          : "#" + x.toLowerCase(),
+    })),
     { name: "Open GitHub", url: profile.github },
     { name: "Open LeetCode", url: profile.leetcode },
     { name: "Open LinkedIn", url: profile.linkedin },
   ].filter((x) => x.name.toLowerCase().includes(query.toLowerCase()));
   function run(x) {
     if (!x) return;
-    if (x.name === "Download Resume") {
-      const a = document.createElement("a");
-      a.href = x.url;
-      a.download = "Shaik-Mansoor-Sadhik-Resume.pdf";
-      a.click();
-      onClose();
-      return;
-    }
     if (x.url.startsWith("#")) {
       document
         .querySelector(x.url)

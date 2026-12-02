@@ -66,7 +66,9 @@ export default function ResumeSection() {
           "mansoor-resume-meta",
           JSON.stringify({ name: f.name, size: f.size }),
         );
-      } catch {}
+      } catch {
+        // Ignore storage errors in restricted browsers
+      }
       setMessage("PDF saved in this browser.");
     } catch {
       setMessage(
@@ -81,7 +83,9 @@ export default function ResumeSection() {
       setFile(null);
       try {
         localStorage.removeItem("mansoor-resume-meta");
-      } catch {}
+      } catch {
+        // Ignore storage errors in restricted browsers
+      }
       setMessage("Local PDF removed.");
     } catch {
       setMessage("Unable to remove the local PDF. Please try again.");
@@ -109,7 +113,13 @@ export default function ResumeSection() {
         <a
           className="button primary"
           href={profile.resume}
-          download="Shaik-Mansoor-Sadhik-Resume.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          download={
+            profile.resume.startsWith("http")
+              ? undefined
+              : "Shaik-Mansoor-Sadhik-Resume.pdf"
+          }
         >
           Download resume <Download size={16} />
         </a>
