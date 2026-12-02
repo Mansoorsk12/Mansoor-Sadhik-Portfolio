@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 
 import {
   motion,
@@ -8,7 +8,6 @@ import {
 } from "framer-motion";
 import {
   ArrowUpRight,
-  ArrowDown,
   ArrowUp,
   Download,
   Link,
@@ -27,6 +26,8 @@ import {
   Settings2,
   ChevronRight,
   Trophy,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   profile,
@@ -40,7 +41,7 @@ import ContactForm from "./components/ContactForm";
 import ResumeSection from "./components/ResumeSection";
 import GitHubActivity from "./components/GitHubActivity";
 import { Modal, CommandPalette, CustomCursor } from "./components/Overlays";
-const Scene3D = lazy(() => import("./components/Scene3D"));
+import profilePhoto from "./assets/profile-photo.jpg";
 const nav = [
   "Home",
   "About",
@@ -58,22 +59,6 @@ const filters = [
   "Java / Backend",
   "IoT & Academic Projects",
 ];
-class SceneBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { failed: false };
-  }
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <div className="fallback-orb" />
-    ) : (
-      this.props.children
-    );
-  }
-}
 function Reveal({ children, className = "", ...props }) {
   return (
     <motion.div
@@ -147,38 +132,29 @@ function App() {
     }
   });
   const reduced = useReducedMotion();
-  const [darkMode, setDarkMode] = useState(() => {
-  return localStorage.getItem("theme") === "dark";
-});
-
-useEffect(() => {
-  document.documentElement.setAttribute(
-    "data-theme",
-    darkMode ? "dark" : "light"
-  );
-
-  localStorage.setItem("theme", darkMode ? "dark" : "light");
-}, [darkMode]);
-  const { scrollYProgress } = useScroll();
-  const [showScene, setShowScene] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+  const darkMode = theme === "dark";
 
   useEffect(() => {
-    const element = document.querySelector(".hero-visual");
-
-    if (!element || !("IntersectionObserver" in window)) {
-      setShowScene(true);
-      return;
+    document.documentElement.setAttribute("data-theme", theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", darkMode ? "#0A0A0A" : "#FFFFFF");
     }
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
+  }, [theme, darkMode]);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowScene(entry.isIntersecting),
-      { rootMargin: "200px" },
-    );
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
+  const { scrollYProgress } = useScroll();
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -215,7 +191,9 @@ useEffect(() => {
       effects && !reduced ? "on" : "off";
     try {
       localStorage.setItem("canvas-effects", effects ? "on" : "off");
-    } catch {}
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
   }, [effects, reduced]);
   async function copy() {
     setCopyError(false);
@@ -293,13 +271,6 @@ useEffect(() => {
               {x}
             </a>
           ))}
-          <button
-  className="theme-toggle"
-  onClick={() => setDarkMode(!darkMode)}
-  aria-label="Toggle theme"
->
-  {darkMode ? "☀️" : "🌙"}
-</button>
         </nav>
         <div className="nav-actions">
           <button
@@ -310,7 +281,32 @@ useEffect(() => {
             <Command size={13} />
             <span>K</span>
           </button>
-          <a className="nav-resume" href="#resume">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() =>
+              setTheme((prev) => (prev === "dark" ? "light" : "dark"))
+            }
+            aria-label={
+              darkMode ? "Switch to light mode" : "Switch to dark mode"
+            }
+            aria-pressed={darkMode}
+            title={
+              darkMode
+                ? "Dark mode enabled — switch to light mode"
+                : "Light mode enabled — switch to dark mode"
+            }
+          >
+            <span className="theme-toggle-icon" aria-hidden="true">
+              {darkMode ? <Moon size={17} /> : <Sun size={17} />}
+            </span>
+          </button>
+          <a
+            className="nav-resume"
+            href={profile.resume || "#resume"}
+            target={profile.resume ? "_blank" : undefined}
+            rel={profile.resume ? "noopener noreferrer" : undefined}
+          >
             Resume <ArrowUpRight size={14} />
           </a>
           <button
@@ -380,8 +376,10 @@ useEffect(() => {
                 <a
                   className="button secondary"
                   href={profile.resume || "#resume"}
+                  target={profile.resume ? "_blank" : undefined}
+                  rel={profile.resume ? "noopener noreferrer" : undefined}
                   download={
-                    profile.resume
+                    profile.resume && !profile.resume.startsWith("http")
                       ? "Shaik-Mansoor-Sadhik-Resume.pdf"
                       : undefined
                   }
@@ -406,46 +404,24 @@ useEffect(() => {
               </div>
             </motion.div>
           </div>
-          <div
+          <motion.div
             className="hero-visual"
-            aria-label="Interactive lavender orbital sculpture"
+            initial={{ opacity: 0, scale: 0.96, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
-            <span className="visual-coordinate coordinate-top">
-              CREATIVE MIND. ENGINEERING HEART.
-            </span>
-            <div className="scene-container">
-              {showScene &&
-              effects &&
-              !reduced &&
-              typeof WebGLRenderingContext !== "undefined" ? (
-                <SceneBoundary>
-                  <Suspense fallback={<div className="fallback-orb" />}>
-                    <Scene3D />
-                  </Suspense>
-                </SceneBoundary>
-              ) : (
-                <div className="fallback-orb" />
-              )}
+            <div className="hero-photo-frame">
+              <img
+                src={profilePhoto}
+                alt="Shaik Mansoor Sadhik — Full Stack Developer"
+                className="hero-photo"
+                loading="eager"
+                decoding="async"
+              />
             </div>
-            <div className="floating-tag tag-react">
-              <span className="react-symbol">⚛</span> React.js
-            </div>
-            <div className="floating-tag tag-code">
-              <Braces size={17} /> Crafted with curiosity
-            </div>
-            <div className="floating-tag tag-java">
-              <Code2 size={15} /> Java
-            </div>
-            <span className="visual-coordinate coordinate-bottom">
-              IDEAS ↔ CODE ↔ EXPERIENCES
-            </span>
-            <span className="visual-cross cross-one">+</span>
-            <span className="visual-cross cross-two">+</span>
-          </div>
+          </motion.div>
           <div className="hero-bottom">
-            <a href="#projects" className="scroll-cue">
+            <a href="#about" className="scroll-cue">
               
             </a>
             {profile.available && (
@@ -480,128 +456,9 @@ useEffect(() => {
             </span>
           </div>
         </div>
-        <section id="projects" className="section projects-section">
-          <Reveal>
-            <div className="section-heading">
-              <div>
-                <SectionLabel number="01">SELECTED PROJECTS</SectionLabel>
-                <h2>
-                  Selected work.
-                  <br />
-                  <span className="muted-heading">Real things built.</span>
-                </h2>
-              </div>
-              <div className="heading-aside">
-                
-                <a
-                  className="text-link"
-                  href={profile.github + "?tab=repositories"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Explore all repositories <ArrowUpRight size={16} />
-                </a>
-              </div>
-            </div>
-            <div className="filters" aria-label="Filter projects">
-              {filters.map((x) => (
-                <button
-                  key={x}
-                  aria-pressed={filter === x}
-                  className={filter === x ? "selected" : ""}
-                  onClick={() => setFilter(x)}
-                >
-                  {x}
-                  {filter === x && (
-                    <span>
-                      {x === "All Projects"
-                        ? projects.length
-                        : projects.filter((p) => p.filters.includes(x)).length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </Reveal>
-          <div className="project-grid" aria-live="polite">
-            {projects
-              .filter(
-                (p) => filter === "All Projects" || p.filters.includes(filter),
-              )
-              .map((p, i) => (
-                <Reveal
-                  key={p.id}
-                  className={
-                    "project-card " + (p.id === "explorer" ? "featured" : "")
-                  }
-                >
-                  <div
-                    className="project-tilt"
-                    onPointerMove={tilt}
-                    onPointerLeave={(e) =>
-                      (e.currentTarget.style.transform = "")
-                    }
-                  >
-                    <button
-                      className="project-preview"
-                      data-cursor="View project"
-                      onClick={() => setProject(p)}
-                      aria-label={"View " + p.name + " details"}
-                    >
-                      <ProjectVisual type={p.id} />
-                      <span className="preview-arrow">
-                        <ArrowUpRight size={21} />
-                      </span>
-                    </button>
-                  </div>
-                  <div className="project-info">
-                    <div className="project-category">
-                      <span>{p.category}</span>
-                      <span>/{p.number}</span>
-                    </div>
-                    <div className="project-title-row">
-                      <button onClick={() => setProject(p)}>
-                        <h3>{p.name}</h3>
-                      </button>
-                      <div className="project-links">
-                        <a
-                          href={profile.github + "/" + p.repo}
-                          aria-label={"Open " + p.name + " repository"}
-                          data-cursor="Open repository"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Code2 size={17} />
-                          <span>Code</span>
-                        </a>
-                        {p.demo && (
-                          <a
-                            href={p.demo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={"Open " + p.name + " live demo"}
-                          >
-                            <span>Live demo</span>
-                            <ArrowUpRight size={18} />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                    <p>{p.description}</p>
-                    <div className="tags">
-                      {p.tags.map((t) => (
-                        <span key={t}>{t}</span>
-                      ))}
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-          </div>
-          
-        </section>
         <section id="about" className="section about-section">
           <Reveal className="about-copy">
-            <SectionLabel number="02">BEHIND THE CODE</SectionLabel>
+            <SectionLabel number="01">BEHIND THE CODE</SectionLabel>
             <h2>
               A little about
               <br />
@@ -691,7 +548,7 @@ useEffect(() => {
           <Reveal>
             <div className="section-heading">
               <div>
-                <SectionLabel number="03">MY TOOLKIT</SectionLabel>
+                <SectionLabel number="02">MY TOOLKIT</SectionLabel>
                 <h2>
                   The tools.
                   <br />
@@ -743,6 +600,128 @@ useEffect(() => {
               proficiency scores.
             </p>
           </Reveal>
+        </section>
+        <section id="projects" className="section projects-section">
+          <Reveal>
+            <div className="section-heading">
+              <div>
+                <SectionLabel number="03">SELECTED PROJECTS</SectionLabel>
+                <h2>
+                  Selected work.
+                  <br />
+                  <span className="muted-heading">Real things built.</span>
+                </h2>
+              </div>
+              <div className="heading-aside">
+                
+                <a
+                  className="text-link"
+                  href={profile.github + "?tab=repositories"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Explore all repositories <ArrowUpRight size={16} />
+                </a>
+              </div>
+            </div>
+            <div className="filters" aria-label="Filter projects">
+              {filters.map((x) => (
+                <button
+                  key={x}
+                  aria-pressed={filter === x}
+                  className={filter === x ? "selected" : ""}
+                  onClick={() => setFilter(x)}
+                >
+                  {x}
+                  {filter === x && (
+                    <span>
+                      {x === "All Projects"
+                        ? projects.length
+                        : projects.filter((p) => p.filters.includes(x)).length}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </Reveal>
+          <div className="project-grid" aria-live="polite">
+            {projects
+              .filter(
+                (p) => filter === "All Projects" || p.filters.includes(filter),
+              )
+              .map((p) => (
+                <Reveal
+                  key={p.id}
+                  className={
+                    "project-card " + (p.id === "explorer" ? "featured" : "")
+                  }
+                >
+                  <div
+                    className="project-tilt"
+                    onPointerMove={tilt}
+                    onPointerLeave={(e) =>
+                      (e.currentTarget.style.transform = "")
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="project-preview"
+                      data-cursor="View project"
+                      onClick={() => setProject(p)}
+                      aria-label={"View " + p.name + " details"}
+                    >
+                      <ProjectVisual type={p.id} />
+                      <span className="preview-arrow">
+                        <ArrowUpRight size={18} />
+                      </span>
+                    </button>
+                  </div>
+                  <div className="project-info">
+                    <div className="project-category">
+                      <span>{p.category}</span>
+                      <span>/{p.number}</span>
+                    </div>
+                    <div className="project-title-row">
+                      <button type="button" onClick={() => setProject(p)}>
+                        <h3>{p.name}</h3>
+                      </button>
+                    </div>
+                    <p className="project-description">{p.description}</p>
+                    <div className="tags">
+                      {p.tags.map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </div>
+                    <div className="project-links">
+                      <a
+                        className="project-action project-action-github"
+                        href={profile.github + "/" + p.repo}
+                        aria-label={"Open " + p.name + " GitHub repository"}
+                        data-cursor="Open repository"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Code2 size={15} />
+                        <span>GitHub</span>
+                      </a>
+                      {p.demo && (
+                        <a
+                          className="project-action project-action-demo"
+                          href={p.demo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={"Open " + p.name + " live demo"}
+                        >
+                          <span>Live Demo</span>
+                          <ArrowUpRight size={15} />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+          </div>
+          
         </section>
         <section id="experience" className="section experience-section">
           <Reveal>
