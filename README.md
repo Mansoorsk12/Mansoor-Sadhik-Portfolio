@@ -1,4 +1,4 @@
-# Mansoor Sadhik — Full Stack Developer
+# Mansoor Sadhik
 
 A modern, responsive developer portfolio showcasing my projects, technical skills, experience, and journey as a Full Stack Developer.
 
