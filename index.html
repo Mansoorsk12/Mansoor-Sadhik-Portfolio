@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>Shaik Mansoor Sadhik — Full Stack Developer</title>
+    <meta
+      name="description"
+      content="The interactive developer canvas of Shaik Mansoor Sadhik. Explore React, Java, full-stack projects, and thoughtful digital experiences."
+    />
+    <meta property="og:site_name" content="Shaik Mansoor Sadhik" />
+    <meta
+      property="og:title"
+      content="Shaik Mansoor Sadhik — Full Stack Developer"
+    />
+    <meta
+      property="og:description"
+      content="React, Java, and creative problem solving. Explore projects and the developer behind the code."
+    />
+    <meta name="siteName" content="Shaik Mansoor Sadhik" />
+    <meta
+      name="siteDescription"
+      content="Full Stack Developer building thoughtful digital experiences with React and Java."
+    />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var theme = saved === "dark" ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", theme === "dark" ? "#0A0A0A" : "#FFFFFF");
+          }
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
